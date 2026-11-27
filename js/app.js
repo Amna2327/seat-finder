@@ -217,6 +217,19 @@ document.getElementById("lab-list").addEventListener("click", async event => {
   await loadLabs();
 });
 
+const freshBox = document.getElementById("filter-fresh");
+
+// Restore the saved choice, if there is one
+const savedFresh = localStorage.getItem("filterFresh");
+if (savedFresh !== null) {
+  freshBox.checked = savedFresh === "true";
+}
+
+// Save the choice whenever it changes
+freshBox.addEventListener("change", () => {
+  localStorage.setItem("filterFresh", freshBox.checked);
+});
+
 // Keep the number box's max in sync with the selected lab's capacity
 function syncOccupiedMax() {
   const lab = labs.find(l => l.id === Number(document.getElementById("lab-select").value));
