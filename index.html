@@ -46,13 +46,33 @@
                 <button type="submit">Update occupancy</button>
             </form>
         </section>
+        <section aria-labelledby="create-heading" class="create">
+    <h2 id="create-heading">Add a lab</h2>
+    <form id="create-form" novalidate>
+        <label for="new-name">Lab name</label>
+        <input type="text" id="new-name" name="name" required>
+
+        <label for="new-building">Building</label>
+        <input type="text" id="new-building" name="building" required>
+
+        <label for="new-capacity">Capacity</label>
+        <input type="number" id="new-capacity" name="capacity" min="1" required>
+
+        <label for="new-accessible">Accessible seats</label>
+        <input type="number" id="new-accessible" name="accessible_seats" min="0" value="0" required>
+
+        <label for="new-equipment">Equipment (comma separated: GPU, Printer, Mac)</label>
+        <input type="text" id="new-equipment" name="equipment">
+
+        <span class="error" id="create-error" role="alert"></span>
+        <button type="submit">Add lab</button>
+    </form>
+</section>
     </main>
 
     <footer>
-        <p>Built for Assignment 1, idea #34.</p>
+        <p>Built for Assignment 2, idea #34.</p>
     </footer>
-
-    <script src="js/data.js"></script>
     <script src="js/app.js"></script>
 </body>
 

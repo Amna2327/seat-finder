@@ -1,3 +1,23 @@
+const STALE_MINUTES = 30;
+let labs = [];
+
+let csrfToken = "";
+
+async function loadCsrfToken() {
+  const response = await fetch("api/csrf.php");
+  const data = await response.json();
+  csrfToken = data.token;
+}
+
+async function loadLabs() {
+  await loadCsrfToken();
+  const response = await fetch("api/labs.php");
+  labs = await response.json();
+  populateLabSelect();
+  syncOccupiedMax();
+  renderLabs();
+}
+
 // Returns true if the lab's last update is older than STALE_MINUTES
 function isStale(lab) {
   const ageMs = Date.now() - new Date(lab.updatedAt).getTime();
@@ -6,7 +26,7 @@ function isStale(lab) {
 
 // Accessible seats that are free: can't exceed the total free seats in the lab
 function accessibleFree(lab) {
-  return Math.min(lab.accessibleSeats, lab.capacity - lab.occupied);
+  return Math.min(lab.accessible_seats, lab.capacity - lab.occupied);
 }
 
 // Reads the checkboxes and returns a new array of labs that pass every checked filter
@@ -52,14 +72,39 @@ function renderLabs() {
 
     const card = document.createElement("article");
     card.className = "lab-card";
-    card.innerHTML = `
-      <h3>${lab.name}</h3>
-      <p>${lab.building}</p>
-      <p>${free} of ${lab.capacity} seats free</p>
-      <p>Accessible seats free: ${accessibleFree(lab)} of ${lab.accessibleSeats}</p>
-      <p>Equipment: ${lab.equipment.length ? lab.equipment.join(", ") : "None"}</p>
-      ${isStale(lab) ? '<p class="stale">Stale data</p>' : ""}
-    `;
+
+    const title = document.createElement("h3");
+    title.textContent = lab.name;
+    card.appendChild(title);
+
+    const details = [
+      lab.building,
+      `${free} of ${lab.capacity} seats free`,
+      `Accessible seats free: ${accessibleFree(lab)} of ${lab.accessible_seats}`,
+      `Equipment: ${lab.equipment.length ? lab.equipment.join(", ") : "None"}`
+    ];
+    details.forEach(text => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      card.appendChild(p);
+    });
+
+    if (isStale(lab)) {
+      const stale = document.createElement("p");
+      stale.className = "stale";
+      stale.textContent = "Stale data";
+      card.appendChild(stale);
+    }
+
+    if (lab.is_mine) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "delete-btn";
+      button.dataset.id = lab.id;
+      button.textContent = `Delete ${lab.name}`;
+      card.appendChild(button);
+    }
+
     list.appendChild(card);
   });
 
@@ -97,30 +142,80 @@ function validateOccupied(value, lab) {
 }
 
 // Handle the occupancy report form
-document.getElementById("report-form").addEventListener("submit", event => {
+document.getElementById("report-form").addEventListener("submit", async event => {
   event.preventDefault();
   const select = document.getElementById("lab-select");
   const input = document.getElementById("occupied");
   const error = document.getElementById("occupied-error");
-  const lab = labs.find(l => l.id === Number(select.value));
 
-  const message = validateOccupied(input.value, lab);
+  const message = validateOccupied(input.value, labs.find(l => l.id === Number(select.value)));
   error.textContent = message;
   input.setAttribute("aria-invalid", message ? "true" : "false");
-
   if (message) {
     input.focus();
     return;
   }
 
-  lab.occupied = Number(input.value);
-  lab.updatedAt = new Date().toISOString();
+  const body = new FormData();
+  body.append("lab_id", select.value);
+  body.append("occupied", input.value);
+  body.append("csrf_token", csrfToken);
+
+  const response = await fetch("api/update_occupancy.php", { method: "POST", body });
+  const result = await response.json();
+
+  if (!response.ok) {
+    error.textContent = result.error;
+    input.focus();
+    return;
+  }
+
   input.value = "";
-  input.setAttribute("aria-invalid", "false");
-  renderLabs();
+  await loadLabs();
 });
 
-populateLabSelect();
+
+document.getElementById("create-form").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const form = event.target;
+  const error = document.getElementById("create-error");
+  error.textContent = "";
+
+  const body = new FormData(form);
+  body.append("csrf_token", csrfToken);
+  const response = await fetch("api/create_lab.php", { method: "POST", body });
+  const result = await response.json();
+
+  if (!response.ok) {
+    error.textContent = result.error;
+    return;
+  }
+
+  form.reset();
+  document.getElementById("new-accessible").value = "0";
+  await loadLabs();
+});
+
+document.getElementById("lab-list").addEventListener("click", async event => {
+  const button = event.target.closest(".delete-btn");
+  if (!button) return;
+
+  if (!confirm("Delete this lab? This cannot be undone.")) return;
+
+  const body = new FormData();
+  body.append("csrf_token", csrfToken);
+  body.append("lab_id", button.dataset.id);
+
+  const response = await fetch("api/delete_lab.php", { method: "POST", body });
+  const result = await response.json();
+
+  if (!response.ok) {
+    alert(result.error);
+    return;
+  }
+  await loadLabs();
+});
 
 // Keep the number box's max in sync with the selected lab's capacity
 function syncOccupiedMax() {
@@ -129,4 +224,4 @@ function syncOccupiedMax() {
 }
 
 document.getElementById("lab-select").addEventListener("change", syncOccupiedMax);
-syncOccupiedMax();
+loadLabs()

@@ -136,3 +136,25 @@ button {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+.create form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.create label {
+  display: block;
+  font-weight: bold;
+  margin-top: 4px;
+}
+
+.create input {
+  width: 100%;
+}
+
+.create button {
+  margin-top: 8px;
+  padding: 10px;
+}
