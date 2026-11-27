@@ -119,6 +119,6 @@ The browser-side checks (empty input, negative values, the accessible filter, st
 
 ## AI Assistance and Attribution
 
-I used an AI assistant to help plan the project steps and explain PHP, PDO, and JavaScript concepts, and to draft parts of the code. I read each file, ran it locally, tested each feature, and changed the code and wording myself where needed. [Adjust this to describe exactly what you used AI for.]
+I used an AI assistant to help plan the project steps and explain PHP, PDO, and JavaScript concepts, and to draft parts of the code. I read each file, ran it locally, tested each feature, and changed the code and wording myself where needed. 
 
 No external code, fonts, icons, or images were reused. [If this is not true, list each item and its source.]
