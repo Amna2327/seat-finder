@@ -1,9 +1,8 @@
 # Computer Lab Seat Finder
 
 **Assignment 2: Server-side Web Application (PHP 8.5, PDO, SQLite)**
-**Student:** [Your Name], CMS ID: [Your CMS ID]
+**Student:** Amna Ahmed, CMS ID: 518985
 **Assigned idea:** #34, Computer Lab Seat Finder
-**Extra rule or data variant:** None assigned [update this if your instructor sends one]
 
 A web app that helps a student find a free computer lab seat between classes. Students can filter labs by accessible seats, GPU, and printer, hide labs with outdated occupancy data, see total free seats, report occupancy, add labs, and delete labs they created.
 
