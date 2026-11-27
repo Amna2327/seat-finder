@@ -13,4 +13,10 @@ foreach ($labs as &$lab) {
     $lab['updated_at'] = date('c', strtotime($lab['updated_at']));
 }
 unset($lab);
+
+foreach ($labs as &$lab) {
+    $lab['is_mine'] = $lab['owner'] === session_id();
+}
+unset($lab);
+
 echo json_encode($labs);

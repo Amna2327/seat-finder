@@ -4,6 +4,14 @@ $pdo = new PDO('sqlite:' . __DIR__ . '/../labs.db');
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
 header('Content-Type: application/json');
+$sentToken = $_POST['csrf_token'] ?? '';
+$storedToken = $_SESSION['csrf_token'] ?? '';
+
+if ($storedToken === '' || !hash_equals($storedToken, $sentToken)) {
+    http_response_code(403);
+    echo json_encode(['error' => 'Invalid or missing security token. Refresh the page and try again.']);
+    exit;
+}
 $labId = $_POST['lab_id'] ?? null;
 $occupied = $_POST['occupied'] ?? null;
 
