@@ -1,6 +1,7 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const Lab = require('../models/Lab');
-const { optionalAuth } = require('../middleware/auth');
+const { requireAuth, optionalAuth } = require('../middleware/auth');
 
 const router = express.Router();
 const STALE_MINUTES = 30;
@@ -67,6 +68,66 @@ router.get('/', optionalAuth, async (req, res) => {
   };
 
   res.json({ labs, summary });
+});
+
+function findLabOr404(id, res) {
+  if (!mongoose.isValidObjectId(id)) {
+    res.status(404).json({ error: 'Lab not found.' });
+    return null;
+  }
+  return Lab.findById(id).then((lab) => {
+    if (!lab) res.status(404).json({ error: 'Lab not found.' });
+    return lab;
+  });
+}
+
+// POST /api/labs: create a lab (logged-in users)
+router.post('/', requireAuth, async (req, res) => {
+  const body = req.body || {};
+  // Pick fields explicitly so clients can't set owner, occupied, etc.
+  const lab = await Lab.create({
+    name: body.name,
+    building: body.building,
+    capacity: Number(body.capacity),
+    accessibleSeats: body.accessibleSeats === undefined ? 0 : Number(body.accessibleSeats),
+    equipment: Array.isArray(body.equipment) ? body.equipment : [],
+    occupied: 0,
+    owner: req.user.id,
+  });
+  res.status(201).json(present(lab, req.user));
+});
+
+// PATCH /api/labs/:id/occupancy: report occupancy (logged-in users)
+router.patch('/:id/occupancy', requireAuth, async (req, res) => {
+  const lab = await findLabOr404(req.params.id, res);
+  if (!lab) return;
+
+  const occupied = Number((req.body || {}).occupied);
+  if (!Number.isInteger(occupied) || occupied < 0) {
+    return res.status(422).json({ error: 'Enter a whole number of occupied seats (0 or more).' });
+  }
+  if (occupied > lab.capacity) {
+    return res.status(422).json({ error: `This lab only has ${lab.capacity} seats.` });
+  }
+
+  lab.occupied = occupied;
+  lab.occupancyUpdatedAt = new Date();
+  await lab.save();
+  res.json(present(lab, req.user));
+});
+
+// DELETE /api/labs/:id: owner or admin only
+router.delete('/:id', requireAuth, async (req, res) => {
+  const lab = await findLabOr404(req.params.id, res);
+  if (!lab) return;
+
+  const isOwner = lab.owner && String(lab.owner) === String(req.user.id);
+  if (!isOwner && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'You can only delete labs you created.' });
+  }
+
+  await lab.deleteOne();
+  res.status(204).end();
 });
 
 module.exports = router;
