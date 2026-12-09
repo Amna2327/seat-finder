@@ -1,5 +1,4 @@
 // Stale threshold: reports older than this many minutes are marked stale
-const STALE_MINUTES = 30;
 
 // Helper: returns a Date that is `n` minutes in the past
 function minutesAgo(n) {
