@@ -1,9 +1,8 @@
 # Computer Lab Seat Finder
 
 **Assignment 2: Server-side Web Application (PHP 8.5, PDO, SQLite)**
-**Student:** [Your Name], CMS ID: [Your CMS ID]
+**Student:** Amna Ahmed, CMS ID: 518985
 **Assigned idea:** #34, Computer Lab Seat Finder
-**Extra rule or data variant:** None assigned [update this if your instructor sends one]
 
 A web app that helps a student find a free computer lab seat between classes. Students can filter labs by accessible seats, GPU, and printer, hide labs with outdated occupancy data, see total free seats, report occupancy, add labs, and delete labs they created.
 
@@ -119,6 +118,6 @@ The browser-side checks (empty input, negative values, the accessible filter, st
 
 ## AI Assistance and Attribution
 
-I used an AI assistant to help plan the project steps and explain PHP, PDO, and JavaScript concepts, and to draft parts of the code. I read each file, ran it locally, tested each feature, and changed the code and wording myself where needed. [Adjust this to describe exactly what you used AI for.]
+I used an AI assistant to help plan the project steps and explain PHP, PDO, and JavaScript concepts, and to draft parts of the code. I read each file, ran it locally, tested each feature, and changed the code and wording myself where needed. 
 
 No external code, fonts, icons, or images were reused. [If this is not true, list each item and its source.]
