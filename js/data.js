@@ -1,5 +1,4 @@
 // Stale threshold: reports older than this many minutes are marked stale
-
 // Helper: returns a Date that is `n` minutes in the past
 function minutesAgo(n) {
   return new Date(Date.now() - n * 60 * 1000).toISOString();
