@@ -130,4 +130,27 @@ router.delete('/:id', requireAuth, async (req, res) => {
   res.status(204).end();
 });
 
+// PATCH /api/labs/:id: edit lab details (owner or admin only)
+router.patch('/:id', requireAuth, async (req, res) => {
+  const lab = await findLabOr404(req.params.id, res);
+  if (!lab) return;
+
+  const isOwner = lab.owner && String(lab.owner) === String(req.user.id);
+  if (!isOwner && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'You can only edit labs you created.' });
+  }
+
+  const body = req.body || {};
+  if (body.name !== undefined) lab.name = body.name;
+  if (body.building !== undefined) lab.building = body.building;
+  if (body.capacity !== undefined) lab.capacity = Number(body.capacity);
+  if (body.accessibleSeats !== undefined) lab.accessibleSeats = Number(body.accessibleSeats);
+  if (body.equipment !== undefined) {
+    lab.equipment = Array.isArray(body.equipment) ? body.equipment : [];
+  }
+
+  await lab.save();
+  res.json(present(lab, req.user));
+});
+
 module.exports = router;

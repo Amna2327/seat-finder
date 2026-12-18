@@ -80,6 +80,15 @@ describe('Normal operations', () => {
     assert.equal(res.body.freeSeats, 13);
   });
 
+    test('owner can edit their own lab', async () => {
+    const res = await request(app)
+      .patch(`/api/labs/${labId}`)
+      .set('Authorization', `Bearer ${aliceToken}`)
+      .send({ name: 'Lab T-1 renamed' });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.name, 'Lab T-1 renamed');
+  });
+
   test('owner can delete their own lab', async () => {
     const res = await request(app)
       .delete(`/api/labs/${labId}`)
@@ -155,6 +164,17 @@ describe('Unauthorized operations', () => {
       .set('Authorization', `Bearer ${bobToken}`);
     assert.equal(res.status, 403);
     assert.equal(await Lab.countDocuments(), 1);
+  });
+
+    test("a student cannot edit another student's lab (403)", async () => {
+    const res = await request(app)
+      .patch(`/api/labs/${labId}`)
+      .set('Authorization', `Bearer ${bobToken}`)
+      .send({ name: 'Hacked name' });
+    assert.equal(res.status, 403);
+
+    const check = await request(app).get('/api/labs');
+    assert.equal(check.body.labs[0].name, 'Lab T-1');
   });
 
   test('a garbage token is rejected with 401', async () => {
