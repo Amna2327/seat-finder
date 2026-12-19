@@ -30,4 +30,5 @@ const labSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+labSchema.index({ name: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
 module.exports = mongoose.model('Lab', labSchema);

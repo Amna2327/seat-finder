@@ -14,7 +14,7 @@ export default function AddLabPage() {
 
   if (user?.role !== 'admin') {
     return (
-      <section>
+      <section className="form-panel">
         <h1>Add a lab</h1>
         <p>Only administrators can add labs.</p>
       </section>
@@ -68,21 +68,30 @@ export default function AddLabPage() {
   }
 
   return (
-    <section className="auth-card">
+    <section className="form-panel">
       <h1>Add a lab</h1>
+      <p>Admins create labs here. The assigned engineer keeps their occupancy and resources up to date.</p>
 
       <form onSubmit={handleSubmit} noValidate>
-        <label htmlFor="add-name">Lab name</label>
-        <input id="add-name" type="text" value={form.name} onChange={(e) => setField('name', e.target.value)} />
+        <label>
+          Lab name
+          <input type="text" value={form.name} onChange={(e) => setField('name', e.target.value)} />
+        </label>
 
-        <label htmlFor="add-building">Building</label>
-        <input id="add-building" type="text" value={form.building} onChange={(e) => setField('building', e.target.value)} />
+        <label>
+          Building
+          <input type="text" value={form.building} onChange={(e) => setField('building', e.target.value)} />
+        </label>
 
-        <label htmlFor="add-capacity">Capacity</label>
-        <input id="add-capacity" type="number" min="1" value={form.capacity} onChange={(e) => setField('capacity', e.target.value)} />
+        <label>
+          Capacity
+          <input type="number" min="1" value={form.capacity} onChange={(e) => setField('capacity', e.target.value)} />
+        </label>
 
-        <label htmlFor="add-accessible">Accessible seats</label>
-        <input id="add-accessible" type="number" min="0" value={form.accessibleSeats} onChange={(e) => setField('accessibleSeats', e.target.value)} />
+        <label>
+          Accessible seats
+          <input type="number" min="0" value={form.accessibleSeats} onChange={(e) => setField('accessibleSeats', e.target.value)} />
+        </label>
 
         <fieldset>
           <legend>Equipment</legend>
@@ -94,9 +103,11 @@ export default function AddLabPage() {
           ))}
         </fieldset>
 
-        {error && <p role="alert" className="form-error">{error}</p>}
+        {error && <p role="alert">{error}</p>}
 
-        <button type="submit" disabled={busy}>{busy ? 'Adding...' : 'Add lab'}</button>
+        <button type="submit" disabled={busy}>
+          {busy ? 'Adding...' : 'Add lab'}
+        </button>
       </form>
     </section>
   );

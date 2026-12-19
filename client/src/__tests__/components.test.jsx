@@ -31,6 +31,17 @@ describe('LabCard', () => {
     rerender(<LabCard lab={{ ...lab, isStale: true }} />);
     expect(screen.getByText('Stale data')).toBeInTheDocument();
   });
+
+    it('shows the assigned engineer, or Unassigned', () => {
+    const { rerender } = render(
+      <LabCard lab={{ ...lab, engineer: { id: '1', name: 'Eve Engineer' } }} />
+    );
+    expect(screen.getByText('Engineer: Eve Engineer')).toBeInTheDocument();
+
+    rerender(<LabCard lab={{ ...lab, engineer: null }} />);
+    expect(screen.getByText('Engineer: Unassigned')).toBeInTheDocument();
+  });
+  
 });
 
 function renderFilterBar(overrides = {}) {

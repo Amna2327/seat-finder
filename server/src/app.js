@@ -14,9 +14,12 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
 // Central error handler
 app.use((err, req, res, next) => {
-  if (err.name === 'ValidationError') {
+    if (err.name === 'ValidationError') {
     const message = Object.values(err.errors).map((e) => e.message).join(' ');
     return res.status(422).json({ error: message });
+  }
+  if (err.code === 11000) {
+    return res.status(409).json({ error: 'A lab with this name already exists.' });
   }
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Request body is not valid JSON.' });

@@ -486,3 +486,21 @@ describe('Lab engineer updates resources', () => {
     assert.equal(res.status, 403);
   });
 });
+
+describe('Lab names are unique', () => {
+  test('creating a lab with an existing name returns 409', async () => {
+    const res = await request(app)
+      .post('/api/labs')
+      .set(auth(adminToken))
+      .send({ name: 'Lab T-1', building: 'Block Z', capacity: 10 });
+    assert.equal(res.status, 409);
+  });
+
+  test('a name differing only in capitals is also refused', async () => {
+    const res = await request(app)
+      .post('/api/labs')
+      .set(auth(adminToken))
+      .send({ name: 'lab t-1', building: 'Block Z', capacity: 10 });
+    assert.equal(res.status, 409);
+  });
+});
