@@ -3,7 +3,6 @@
 **Assignment 3: Full-stack MERN application (MongoDB, Express, React, Node.js)**
 **Student:** Amna Ahmed, CMS ID: 518985
 **Assigned idea:** #34, Computer Lab Seat Finder
-**Extra rule or data variant:** None assigned `[ ] confirm with the instructor and update this line if one arrives`
 
 ## Summary
 
