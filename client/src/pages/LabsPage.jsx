@@ -11,6 +11,7 @@ export default function LabsPage() {
     () => localStorage.getItem('filterFresh') !== 'false'
   );
 
+  const [allNames, setAllNames] = useState([]);
   const [labs, setLabs] = useState([]);
   const [summary, setSummary] = useState({ labCount: 0, totalFreeSeats: 0 });
   const [status, setStatus] = useState('loading');
@@ -20,6 +21,13 @@ export default function LabsPage() {
   useEffect(() => {
     localStorage.setItem('filterFresh', String(fresh));
   }, [fresh]);
+
+  // Load every lab name once, for the search suggestions
+  useEffect(() => {
+    apiRequest('/api/labs')
+      .then((data) => setAllNames(data.labs.map((lab) => lab.name)))
+      .catch(() => {});
+  }, []);
 
   // Fetch again whenever a filter changes
   useEffect(() => {
@@ -67,6 +75,7 @@ export default function LabsPage() {
       <FilterBar
         q={q}
         onQChange={setQ}
+        suggestions={allNames}
         equipment={equipment}
         onToggleEquipment={toggleEquipment}
         accessible={accessible}

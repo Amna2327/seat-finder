@@ -3,6 +3,7 @@ const EQUIPMENT = ['GPU', 'Printer', 'Mac'];
 export default function FilterBar({
   q,
   onQChange,
+  suggestions,
   equipment,
   onToggleEquipment,
   accessible,
@@ -18,9 +19,15 @@ export default function FilterBar({
       <input
         id="lab-search"
         type="search"
+        list="lab-names"
         value={q}
         onChange={(e) => onQChange(e.target.value)}
       />
+      <datalist id="lab-names">
+        {suggestions.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
 
       <fieldset>
         <legend>Needs</legend>
