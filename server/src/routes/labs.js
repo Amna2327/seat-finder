@@ -122,23 +122,22 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
   res.status(201).json(present(lab, req.user));
 });
 
-// PATCH /api/labs/:id: admin edits lab name, building, and other identity fields
+// PATCH /api/labs/:id: admin edits lab identity only (name and building)
+// Capacity, accessible seats and equipment belong to the assigned lab engineer
 router.patch('/:id', requireAuth, requireRole('admin'), async (req, res) => {
   const lab = await findLabOr404(req.params.id, res);
   if (!lab) return;
 
   const body = req.body || {};
-  if (body.capacity !== undefined && Number(body.capacity) < lab.occupied) {
-    return res.status(422).json({ error: `Capacity cannot be below the current ${lab.occupied} occupied seats.` });
+  const RESOURCE_FIELDS = ['capacity', 'accessibleSeats', 'equipment'];
+  if (RESOURCE_FIELDS.some((field) => body[field] !== undefined)) {
+    return res.status(403).json({
+      error: 'Only the assigned lab engineer can change capacity, accessible seats or equipment.',
+    });
   }
 
   if (body.name !== undefined) lab.name = body.name;
   if (body.building !== undefined) lab.building = body.building;
-  if (body.capacity !== undefined) lab.capacity = Number(body.capacity);
-  if (body.accessibleSeats !== undefined) lab.accessibleSeats = Number(body.accessibleSeats);
-  if (body.equipment !== undefined) {
-    lab.equipment = Array.isArray(body.equipment) ? body.equipment : [];
-  }
 
   await lab.save();
   res.json(present(lab, req.user));
