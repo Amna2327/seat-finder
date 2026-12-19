@@ -238,6 +238,6 @@ All images are in the `screenshots/` folder. See `SCREENSHOTS.md` for the role a
 
 ## AI assistance and attribution
 
-I used an AI assistant to explain PHP, PDO, MongoDB, Express, React, and testing concepts, and to draft some code and tests. I read every file, ran the server and client locally, fixed the errors I found, and wrote the test cases and the documentation myself. Design decisions (roles, ownership rules, history design) were made by me and checked against the brief. `[ ] adjust this wording so it is true for you`
+I used an AI assistant to explain PHP, PDO, MongoDB, Express, React, and testing concepts, and to draft some code and tests. I read every file, ran the server and client locally, fixed the errors I found, and wrote the test cases and the documentation myself. Design decisions (roles, ownership rules, history design) were made by me and checked against the brief.
 
 No external code, fonts, images, or icons were reused. The project uses standard packages installed from npm (React, React Router, Express, Mongoose, jsonwebtoken, bcryptjs, cors, dotenv, Vite, Vitest, Testing Library, supertest).
