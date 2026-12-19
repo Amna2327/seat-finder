@@ -383,3 +383,106 @@ describe('Account management', () => {
     assert.equal(res.status, 404);
   });
 });
+
+describe('Lab engineer updates resources', () => {
+  beforeEach(async () => {
+    const ResourceLog = require('../src/models/ResourceLog');
+    await ResourceLog.deleteMany({});
+  });
+
+  test('assigned engineer can update equipment and capacity, and it is logged', async () => {
+    const ResourceLog = require('../src/models/ResourceLog');
+    const res = await request(app)
+      .patch(`/api/labs/${labId}/resources`)
+      .set(auth(engineerToken))
+      .send({ capacity: 25, equipment: ['GPU', 'Printer'] });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.capacity, 25);
+    assert.deepEqual(res.body.equipment, ['GPU', 'Printer']);
+    assert.equal(await ResourceLog.countDocuments(), 1);
+  });
+
+  test('saving with no real change creates no log entry', async () => {
+    const ResourceLog = require('../src/models/ResourceLog');
+    const res = await request(app)
+      .patch(`/api/labs/${labId}/resources`)
+      .set(auth(engineerToken))
+      .send({ capacity: 20, accessibleSeats: 1, equipment: ['GPU'] });
+    assert.equal(res.status, 200);
+    assert.equal(await ResourceLog.countDocuments(), 0);
+  });
+
+  test('capacity below the current occupancy is rejected with 422', async () => {
+    await request(app)
+      .patch(`/api/labs/${labId}/occupancy`)
+      .set(auth(engineerToken))
+      .send({ occupied: 7 });
+
+    const res = await request(app)
+      .patch(`/api/labs/${labId}/resources`)
+      .set(auth(engineerToken))
+      .send({ capacity: 5 });
+    assert.equal(res.status, 422);
+  });
+
+  test('accessible seats above capacity are rejected with 422', async () => {
+    const res = await request(app)
+      .patch(`/api/labs/${labId}/resources`)
+      .set(auth(engineerToken))
+      .send({ accessibleSeats: 50 });
+    assert.equal(res.status, 422);
+  });
+
+  test('unknown equipment is rejected with 422', async () => {
+    const res = await request(app)
+      .patch(`/api/labs/${labId}/resources`)
+      .set(auth(engineerToken))
+      .send({ equipment: ['Toaster'] });
+    assert.equal(res.status, 422);
+  });
+
+  test('an engineer not assigned to the lab cannot update its resources (403)', async () => {
+    const res = await request(app)
+      .patch(`/api/labs/${labId}/resources`)
+      .set(auth(otherEngineerToken))
+      .send({ capacity: 30 });
+    assert.equal(res.status, 403);
+  });
+
+  test('admin cannot update lab resources (403)', async () => {
+    const res = await request(app)
+      .patch(`/api/labs/${labId}/resources`)
+      .set(auth(adminToken))
+      .send({ capacity: 30 });
+    assert.equal(res.status, 403);
+  });
+
+  test('a student cannot update lab resources (403)', async () => {
+    const res = await request(app)
+      .patch(`/api/labs/${labId}/resources`)
+      .set(auth(studentToken))
+      .send({ capacity: 30 });
+    assert.equal(res.status, 403);
+  });
+
+  test('assigned engineer can view resource history', async () => {
+    await request(app)
+      .patch(`/api/labs/${labId}/resources`)
+      .set(auth(engineerToken))
+      .send({ equipment: ['Mac'] });
+
+    const res = await request(app)
+      .get(`/api/labs/${labId}/resource-history`)
+      .set(auth(engineerToken));
+    assert.equal(res.status, 200);
+    assert.equal(res.body.logs.length, 1);
+    assert.deepEqual(res.body.logs[0].changes.equipment.to, ['Mac']);
+  });
+
+  test('a student cannot view resource history (403)', async () => {
+    const res = await request(app)
+      .get(`/api/labs/${labId}/resource-history`)
+      .set(auth(studentToken));
+    assert.equal(res.status, 403);
+  });
+});
