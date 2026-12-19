@@ -1,7 +1,9 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Lab = require('../models/Lab');
-const { requireAuth, optionalAuth } = require('../middleware/auth');
+const User = require('../models/User');
+const OccupancyLog = require('../models/OccupancyLog');
+const { requireAuth, requireRole, optionalAuth } = require('../middleware/auth');
 
 const router = express.Router();
 const STALE_MINUTES = 30;
@@ -11,9 +13,21 @@ function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// The assigned engineer's id as a string, whether or not the field is populated
+function engineerId(lab) {
+  if (!lab.engineer) return null;
+  return String(lab.engineer._id || lab.engineer);
+}
+
+function isAssignedEngineer(lab, user) {
+  return user.role === 'engineer' && engineerId(lab) === String(user.id);
+}
+
 function present(lab, user) {
   const freeSeats = lab.capacity - lab.occupied;
   const ageMs = Date.now() - lab.occupancyUpdatedAt.getTime();
+  const assigned = lab.engineer && lab.engineer.name ? lab.engineer : null;
+
   return {
     id: lab._id,
     name: lab.name,
@@ -26,7 +40,8 @@ function present(lab, user) {
     equipment: lab.equipment,
     occupancyUpdatedAt: lab.occupancyUpdatedAt,
     isStale: ageMs > STALE_MINUTES * 60 * 1000,
-    isMine: !!(user && lab.owner && String(lab.owner) === String(user.id)),
+    engineer: assigned ? { id: String(assigned._id), name: assigned.name } : null,
+    canReportOccupancy: !!user && isAssignedEngineer(lab, user),
   };
 }
 
@@ -55,7 +70,7 @@ router.get('/', optionalAuth, async (req, res) => {
     };
   }
 
-  const docs = await Lab.find(filter).sort({ name: 1 });
+  const docs = await Lab.find(filter).sort({ name: 1 }).populate('engineer', 'name');
   let labs = docs.map((d) => present(d, req.user));
 
   if (req.query.accessible === 'true') {
@@ -70,77 +85,51 @@ router.get('/', optionalAuth, async (req, res) => {
   res.json({ labs, summary });
 });
 
+// Loads a lab with its engineer's name, or sends 404 and returns null
 function findLabOr404(id, res) {
   if (!mongoose.isValidObjectId(id)) {
     res.status(404).json({ error: 'Lab not found.' });
     return null;
   }
-  return Lab.findById(id).then((lab) => {
-    if (!lab) res.status(404).json({ error: 'Lab not found.' });
-    return lab;
-  });
+  return Lab.findById(id)
+    .populate('engineer', 'name')
+    .then((lab) => {
+      if (!lab) res.status(404).json({ error: 'Lab not found.' });
+      return lab;
+    });
 }
 
-// POST /api/labs: create a lab (logged-in users)
-router.post('/', requireAuth, async (req, res) => {
+// POST /api/labs: admin creates a lab
+router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
   const body = req.body || {};
-  // Pick fields explicitly so clients can't set owner, occupied, etc.
+  const capacity = Number(body.capacity);
+  const accessibleSeats = body.accessibleSeats === undefined ? 0 : Number(body.accessibleSeats);
+
+  if (accessibleSeats > capacity) {
+    return res.status(422).json({ error: 'Accessible seats cannot exceed capacity.' });
+  }
+
   const lab = await Lab.create({
     name: body.name,
     building: body.building,
-    capacity: Number(body.capacity),
-    accessibleSeats: body.accessibleSeats === undefined ? 0 : Number(body.accessibleSeats),
+    capacity,
+    accessibleSeats,
     equipment: Array.isArray(body.equipment) ? body.equipment : [],
     occupied: 0,
-    owner: req.user.id,
   });
   res.status(201).json(present(lab, req.user));
 });
 
-// PATCH /api/labs/:id/occupancy: report occupancy (logged-in users)
-router.patch('/:id/occupancy', requireAuth, async (req, res) => {
+// PATCH /api/labs/:id: admin edits lab details
+router.patch('/:id', requireAuth, requireRole('admin'), async (req, res) => {
   const lab = await findLabOr404(req.params.id, res);
   if (!lab) return;
-
-  const occupied = Number((req.body || {}).occupied);
-  if (!Number.isInteger(occupied) || occupied < 0) {
-    return res.status(422).json({ error: 'Enter a whole number of occupied seats (0 or more).' });
-  }
-  if (occupied > lab.capacity) {
-    return res.status(422).json({ error: `This lab only has ${lab.capacity} seats.` });
-  }
-
-  lab.occupied = occupied;
-  lab.occupancyUpdatedAt = new Date();
-  await lab.save();
-  res.json(present(lab, req.user));
-});
-
-// DELETE /api/labs/:id: owner or admin only
-router.delete('/:id', requireAuth, async (req, res) => {
-  const lab = await findLabOr404(req.params.id, res);
-  if (!lab) return;
-
-  const isOwner = lab.owner && String(lab.owner) === String(req.user.id);
-  if (!isOwner && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'You can only delete labs you created.' });
-  }
-
-  await lab.deleteOne();
-  res.status(204).end();
-});
-
-// PATCH /api/labs/:id: edit lab details (owner or admin only)
-router.patch('/:id', requireAuth, async (req, res) => {
-  const lab = await findLabOr404(req.params.id, res);
-  if (!lab) return;
-
-  const isOwner = lab.owner && String(lab.owner) === String(req.user.id);
-  if (!isOwner && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'You can only edit labs you created.' });
-  }
 
   const body = req.body || {};
+  if (body.capacity !== undefined && Number(body.capacity) < lab.occupied) {
+    return res.status(422).json({ error: `Capacity cannot be below the current ${lab.occupied} occupied seats.` });
+  }
+
   if (body.name !== undefined) lab.name = body.name;
   if (body.building !== undefined) lab.building = body.building;
   if (body.capacity !== undefined) lab.capacity = Number(body.capacity);
@@ -151,6 +140,101 @@ router.patch('/:id', requireAuth, async (req, res) => {
 
   await lab.save();
   res.json(present(lab, req.user));
+});
+
+// DELETE /api/labs/:id: admin deletes a lab and its occupancy history
+router.delete('/:id', requireAuth, requireRole('admin'), async (req, res) => {
+  const lab = await findLabOr404(req.params.id, res);
+  if (!lab) return;
+
+  await OccupancyLog.deleteMany({ lab: lab._id });
+  await lab.deleteOne();
+  res.status(204).end();
+});
+
+// PUT /api/labs/:id/engineer: admin assigns one lab engineer (or null to unassign)
+router.put('/:id/engineer', requireAuth, requireRole('admin'), async (req, res) => {
+  const lab = await findLabOr404(req.params.id, res);
+  if (!lab) return;
+
+  const body = req.body || {};
+  if (body.engineerId === undefined) {
+    return res.status(422).json({ error: 'Send an engineerId, or null to unassign.' });
+  }
+
+  if (body.engineerId === null || body.engineerId === '') {
+    lab.engineer = null;
+  } else {
+    if (!mongoose.isValidObjectId(body.engineerId)) {
+      return res.status(422).json({ error: 'Choose a valid lab engineer.' });
+    }
+    const engineer = await User.findById(body.engineerId);
+    if (!engineer || engineer.role !== 'engineer') {
+      return res.status(422).json({ error: 'Choose a valid lab engineer.' });
+    }
+    lab.engineer = engineer._id;
+  }
+
+  await lab.save();
+  await lab.populate('engineer', 'name');
+  res.json(present(lab, req.user));
+});
+
+// PATCH /api/labs/:id/occupancy: only the assigned lab engineer can report
+router.patch('/:id/occupancy', requireAuth, requireRole('engineer'), async (req, res) => {
+  const lab = await findLabOr404(req.params.id, res);
+  if (!lab) return;
+
+  if (!isAssignedEngineer(lab, req.user)) {
+    return res.status(403).json({ error: 'You are not the lab engineer for this lab.' });
+  }
+
+  const occupied = Number((req.body || {}).occupied);
+  if (!Number.isInteger(occupied) || occupied < 0) {
+    return res.status(422).json({ error: 'Enter a whole number of occupied seats (0 or more).' });
+  }
+  if (occupied > lab.capacity) {
+    return res.status(422).json({ error: `This lab only has ${lab.capacity} seats.` });
+  }
+
+  const previousOccupied = lab.occupied;
+  lab.occupied = occupied;
+  lab.occupancyUpdatedAt = new Date();
+  await lab.save();
+
+  await OccupancyLog.create({
+    lab: lab._id,
+    engineer: req.user.id,
+    previousOccupied,
+    newOccupied: occupied,
+  });
+
+  res.json(present(lab, req.user));
+});
+
+// GET /api/labs/:id/history: admin, or the lab's assigned engineer
+router.get('/:id/history', requireAuth, requireRole('admin', 'engineer'), async (req, res) => {
+  const lab = await findLabOr404(req.params.id, res);
+  if (!lab) return;
+
+  if (req.user.role === 'engineer' && !isAssignedEngineer(lab, req.user)) {
+    return res.status(403).json({ error: 'You are not the lab engineer for this lab.' });
+  }
+
+  const logs = await OccupancyLog.find({ lab: lab._id })
+    .sort({ changedAt: -1 })
+    .limit(50)
+    .populate('engineer', 'name');
+
+  res.json({
+    logs: logs.map((log) => ({
+      id: log._id,
+      previousOccupied: log.previousOccupied,
+      newOccupied: log.newOccupied,
+      changedAt: log.changedAt,
+      engineer: log.engineer ? { id: String(log.engineer._id), name: log.engineer.name } : null,
+    })),
+  });
 });
 
 module.exports = router;

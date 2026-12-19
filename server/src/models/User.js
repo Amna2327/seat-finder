@@ -12,7 +12,11 @@ const userSchema = new mongoose.Schema(
       match: [/^\S+@\S+\.\S+$/, 'Enter a valid email address.'],
     },
     passwordHash: { type: String, required: true },
-    role: { type: String, enum: ['student', 'admin'], default: 'student' },
+    role: {
+      type: String,
+      enum: ['student', 'engineer', 'admin'],
+      default: 'student',
+    },
   },
   { timestamps: true }
 );

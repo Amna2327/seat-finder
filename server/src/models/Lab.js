@@ -25,7 +25,7 @@ const labSchema = new mongoose.Schema(
     accessibleSeats: { type: Number, default: 0, min: 0, validate: Number.isInteger },
     equipment: [{ type: String, enum: ['GPU', 'Printer', 'Mac'] }],
     occupancyUpdatedAt: { type: Date, default: Date.now },
-    owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    engineer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true }
 );

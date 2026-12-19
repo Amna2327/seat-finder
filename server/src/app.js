@@ -7,6 +7,7 @@ app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/users', require('./routes/users'));
 app.use('/api/labs', require('./routes/labs'));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
